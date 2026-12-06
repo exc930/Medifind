@@ -193,6 +193,9 @@ body.qdocked .hero{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:40}
 .sdd button:last-child{border-bottom:0}.sdd small{color:var(--sub)}
 .sdd .r{display:block;color:var(--teal-txt);font-size:.78rem;margin-top:1px}
 .sdd .more{color:var(--sub);font-size:.8rem;text-align:center}
+.ddnote{padding:8px 14px;font-size:.8rem;color:var(--sub);border-bottom:1px solid var(--fline);background:var(--chipbg)}.ddnote b{color:var(--teal-txt)}
+#ixSug .r,#mdd .r{display:block;color:var(--teal-txt);font-size:.78rem;margin-top:1px}
+#ixSug .ddnote{border-radius:0}
 .hero:has(.sdd:not([hidden])){z-index:41}
 /* medicine card: Key info box + More info rows */
 .kchks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
@@ -834,6 +837,33 @@ const wordRe = q => {   // word-start match that treats singular and plural alik
   }
   return new RegExp("(^|[^a-z0-9])(" + forms.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")");
 };
+// ---------- Everyday words: "water pill" means diuretic, "birthcontrol" means birth control ----------
+const termRe = t => {   // "allerg*" = any word starting with it; otherwise the whole word (or its plural)
+  const e = t.replace(/\*$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]");
+  return new RegExp("(^|[^a-z0-9])" + e + (t.endsWith("*") ? "" : "(s|es)?(?![a-z0-9])"));
+};
+const squash = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+const EVERYDAY = [[["birth control", "the pill", "contraception", "contraceptive", "contraceptives", "morning after pill", "plan b", "iud", "birth control pill"], "birth control (contraceptives)", ["birth control", "contracept*"]], [["water pill", "water pills", "fluid pill", "diuretic", "diuretics"], "diuretic (water pill)", ["diuretic*", "swelling*", "fluid buildup", "edema"]], [["blood thinner", "blood thinners", "anticoagulant", "anticoagulants", "clot pill"], "blood thinner (anticoagulant)", ["anticoagul*", "blood clot", "prevent stroke"]], [["painkiller", "painkillers", "pain killer", "pain pill", "pain reliever", "pain med", "pain meds", "pain medicine"], "pain reliever (analgesic)", ["pain", "analgesic*"]], [["sleeping pill", "sleeping pills", "sleep aid", "sleep med", "sleep medicine", "cant sleep", "trouble sleeping"], "sleep (insomnia)", ["insomnia*", "asleep*", "trouble sleeping", "sleep problems"]], [["heartburn", "acid", "indigestion", "reflux", "gerd", "antacid"], "heartburn and acid reflux", ["heartburn*", "acid reflux", "acid indigestion", "gerd*", "stomach ulcer"]], [["diabetes", "diabetic", "blood sugar", "diabetes pill", "sugar"], "diabetes (blood sugar)", ["diabetes*", "blood sugar", "blood glucose"]], [["bp", "high bp", "blood pressure", "blood pressure pill", "hypertension"], "high blood pressure", ["high blood pressure"]], [["low blood pressure", "low bp"], "low blood pressure", ["low blood pressure", "shock"]], [["cholesterol pill", "statin", "statins", "high cholesterol"], "cholesterol", ["cholesterol*", "triglycerides*"]], [["antibiotic", "antibiotics", "infection pill"], "antibiotics (bacterial infections)", ["antibacterial*", "infection"]], [["anxiety pill", "nerves", "nerve pill", "anti anxiety", "panic attack", "panic attacks", "worry"], "anxiety", ["anxiety*", "panic*"]], [["antidepressant", "antidepressants", "depression pill", "happy pill", "sadness"], "depression", ["depression*"]], [["allergy pill", "hay fever", "antihistamine", "antihistamines", "sneezing", "runny nose", "itchy eyes", "allergy"], "allergies", ["allerg*", "antihistamine*", "hay fever"]], [["cold medicine", "flu medicine", "cold and flu", "stuffy nose", "decongestant", "congestion", "sinus"], "cold, flu and congestion", ["cold", "flu", "congestion*", "stuffy", "sinus"]], [["cough syrup", "cough medicine", "coughing"], "cough", ["cough"]], [["fever reducer", "fever medicine", "temperature"], "fever", ["fever"]], [["muscle relaxer", "muscle relaxers", "muscle relaxant", "back spasm", "muscle spasm", "cramp"], "muscle spasms (muscle relaxants)", ["muscle spasm", "spasm*", "muscle relaxant"]], [["thyroid pill", "underactive thyroid", "hypothyroid", "overactive thyroid", "hyperthyroid"], "thyroid", ["thyroid*"]], [["steroid", "steroids", "cortisone"], "steroids (inflammation)", ["inflammation*", "adrenal*"]], [["upset stomach", "throwing up", "vomiting", "stomach bug", "car sick", "carsick", "sea sick", "seasick"], "nausea and vomiting", ["nausea*", "vomiting*", "motion sickness"]], [["the runs", "loose stool", "runny stool"], "diarrhea", ["diarrhea*"]], [["constipated", "laxative", "laxatives", "stool softener", "cant poop"], "constipation (laxatives)", ["constipation*", "bowel prep"]], [["gas", "bloating", "bloated"], "gas and bloating", ["gas", "bloating*"]], [["pimples", "pimple", "zits", "breakouts", "acne cream"], "acne", ["acne*"]], [["rash", "itchy skin", "itchy", "skin itch"], "rash and itching", ["itch", "rash", "eczema*", "skin inflammation", "hives*"]], [["yeast infection", "thrush", "fungus", "fungal infection"], "yeast and fungal infections", ["yeast*", "thrush*", "fungal*", "ringworm*", "athlete*"]], [["uti", "bladder infection", "urinary tract infection", "burning pee", "burning urine"], "urinary tract infection (UTI)", ["urinary*", "bladder*"]], [["std", "sti", "stds", "stis", "sexually transmitted"], "sexually transmitted infections", ["chlamydia*", "gonorrhea*", "syphilis*", "herpes*", "hiv*", "trichomon*"]], [["fever blister", "fever blisters"], "cold sores", ["cold sore", "herpes*"]], [["ed", "ed pill", "impotence", "erection"], "erectile dysfunction (ED)", ["erectile dysfunction"]], [["balding", "hair loss", "bald"], "hair loss", ["hair loss", "baldness*", "alopecia*"]], [["weight loss pill", "diet pill", "diet pills", "weight loss shot", "obesity", "lose weight"], "weight loss", ["weight loss", "obesity*"]], [["add", "attention deficit", "focus", "hyperactivity"], "ADHD", ["adhd*"]], [["epilepsy", "fits", "convulsions", "seizure med"], "seizures (epilepsy)", ["seizure*", "epilep*"]], [["headache", "head ache", "headaches", "tension headache"], "headache and migraine", ["headache*", "migraine*"]], [["cramps", "menstrual cramps", "period pain", "period"], "period problems", ["period", "menstrua*"]], [["hot flash", "hot flushes", "menopause"], "menopause and hot flashes", ["menopause*", "hot flash"]], [["inhaler", "rescue inhaler", "wheezing", "breathing", "shortness of breath"], "asthma and breathing (inhalers)", ["asthma*", "copd*", "bronch*"]], [["quit smoking", "stop smoking", "smoking", "nicotine", "vaping"], "quitting smoking", ["smoking*", "nicotine*"]], [["alcoholism", "drinking problem", "alcohol addiction"], "alcohol use disorder", ["alcohol use", "alcohol withdrawal", "alcohol dependence"]], [["opioid addiction", "addiction", "drug addiction"], "addiction", ["opioid use", "dependence*", "withdrawal*"]], [["overdose", "narcan"], "opioid overdose", ["overdose*"]], [["joint pain", "achy joints", "sore joints"], "joint pain and arthritis", ["arthritis*", "joint"]], [["bone loss", "weak bones", "brittle bones"], "osteoporosis", ["osteoporosis*", "bone loss"]], [["afib", "a fib", "irregular heartbeat", "palpitations", "heart rhythm"], "irregular heartbeat (AFib)", ["afib*", "irregular heart", "arrhythm*"]], [["chemo", "chemotherapy", "cancer"], "cancer treatment", ["cancer*", "leukemia*", "lymphoma*", "myeloma*", "tumor*", "antineoplastic*"]], [["pink eye", "eye infection"], "eye infections (pink eye)", ["conjunctivitis*", "eye infection"]], [["dry eyes", "red eyes", "eye drops"], "eye problems", ["dry eye", "eye"]], [["ear drops", "earache", "ear ache", "ear infection", "earwax", "ear wax"], "ear problems", ["ear", "earwax*", "swimmer*"]], [["numbing", "numbing cream", "numbing gel", "local anesthetic"], "numbing (local anesthetics)", ["numb", "anesthe*"]], [["mood stabilizer", "mood swings", "manic", "mania"], "bipolar disorder and mood", ["bipolar*", "mania*", "mood"]], [["memory loss", "memory", "alzheimers"], "memory and dementia", ["dementia*", "alzheimer*"]], [["enlarged prostate", "peeing at night", "frequent urination", "weak stream"], "enlarged prostate (BPH)", ["prostate*", "bph*", "overactive bladder"]], [["leaky bladder", "incontinence", "bladder leaks"], "bladder control", ["overactive bladder", "incontinence*"]], [["low t", "testosterone"], "low testosterone", ["testosterone*"]], [["getting pregnant", "ivf", "infertility"], "fertility", ["fertility*", "ovulation*"]], [["cuts", "scrapes", "wound", "wounds"], "cuts and wounds", ["wound*", "cuts", "skin infection"]], [["piles"], "hemorrhoids", ["hemorrhoid*"]], [["low iron", "iron pill", "iron pills", "anaemia"], "anemia (low iron)", ["anemia*", "iron"]], [["vitamins", "vitamin", "supplement", "supplements", "minerals"], "vitamins and minerals", ["vitamin*", "deficien*", "electrolyte*", "mineral*"]], [["nightmares", "trauma"], "PTSD", ["ptsd*"]], [["tics"], "tics (Tourette's)", ["tourette*", "tic"]], [["dizziness", "dizzy", "vertigo", "spinning"], "dizziness and vertigo", ["vertigo*", "dizz*", "motion sickness"]], [["toothache", "tooth pain", "teething", "mouth sores", "canker sore"], "tooth and mouth pain", ["tooth*", "dental*", "mouth", "canker*"]], [["sore throat", "strep"], "sore throat", ["sore throat", "strep"]], [["chest cold", "bronchitis"], "bronchitis and chest colds", ["bronch*", "cough"]], [["chickenpox", "chicken pox"], "chickenpox and shingles", ["chickenpox*", "shingles*"]], [["hep c", "hep b", "hepatitis"], "hepatitis", ["hepatitis*"]], [["nasal spray", "nose spray"], "nasal sprays", ["nasal*", "nose"]], [["head lice", "nits", "bed bugs"], "lice and scabies", ["lice", "scabies*"]], [["worms", "pinworm", "pinworms", "parasites"], "worms and parasites", ["worm", "parasit*"]], [["jet lag"], "jet lag", ["jet lag", "sleep"]], [["nerve pain", "neuropathy", "tingling", "pins and needles"], "nerve pain (neuropathy)", ["nerve pain", "neuropath*"]], [["psychosis", "hearing voices", "schizophrenia"], "psychosis and schizophrenia", ["schizophrenia*", "psychos*", "antipsychotic"]]].map(([keys, label, terms]) => ({ keys: keys.map(squash), label, res: terms.map(termRe) }));
+function everyday(q) {   // the everyday phrase the person typed, if any (spaces and punctuation don't matter)
+  const s = squash(q); if (s.length < 2) return null;
+  return EVERYDAY.find(e => e.keys.includes(s)) || (s.length >= 5 ? EVERYDAY.find(e => e.keys.some(k => k.length > s.length && k.startsWith(s))) : null) || null;
+}
+const flexRe = q => {   // "birthcontrol" finds "birth control", "heart burn" finds "heartburn", "parkinsons" finds "Parkinson's"
+  const s = squash(q); if (s.length < 5) return null;
+  const forms = [s]; if (s.endsWith("s")) forms.push(s.slice(0, -1));
+  return new RegExp("(^|[^a-z0-9])(" + forms.map(f => f.split("").join("[\\s'’.-]?")).join("|") + ")");
+};
+const fmLimit = q => everyday(q) ? 12 : 6;
+function findMeds(q, limit) {   // quick name search used by the Interaction Checker and the Add sheet, plus everyday words
+  const qs = squash(q), ev = everyday(q), fr = flexRe(q), out = [];
+  for (const m of ALL) {
+    const t = m.title.toLowerCase(), g = m.generic.toLowerCase();
+    let sc = t.startsWith(q) ? 4 : g.startsWith(q) ? 3 : (t.includes(q) || g.includes(q) || m.variants.some(v => v.toLowerCase().includes(q))) ? 2 : qs.length >= 4 && (squash(t).includes(qs) || squash(g).includes(qs)) ? 2 : 0, why = "";
+    if (!sc && ev) { const si = searchInfo(m), hit = [...si.uses, ...si.cls].find(x => ev.res.some(r => r.test(x.toLowerCase())) || (fr && fr.test(x.toLowerCase()))); if (hit) { sc = 1; why = hit; } }
+    if (sc) out.push([sc, m, why]);
+  }
+  return { ev, list: out.sort((a, b) => b[0] - a[0] || a[1].title.localeCompare(b[1].title)).slice(0, limit) };
+}
 const srch = new WeakMap();
 function searchInfo(m) {   // lowercase text for each searchable field, built once per medicine
   let x = srch.get(m); if (x) return x;
@@ -881,16 +911,19 @@ function renderSearch(ctx) {
   if (!q) { dd.hidden = true; return; }
   const inScope = ctx.browse ? SECT.find(x => x[0] === BR)[3] : null;
   const re = wordRe(q), by = {}, on = k => SBY.has(k), narrowed = SBY.size < 7 || SRX.size < 2 || activeFilters() > 0;
+  const ev = everyday(q), fr = flexRe(q), qs = squash(q);
+  const match = t => re.test(t) || (fr && fr.test(t)) || (ev && ev.res.some(r => r.test(t)));
   const tgt = on("ix") && q.length >= 3 ? ixTargets(q) : [];
   RGROUPS.forEach(([k]) => by[k] = []);
-  const first = (arr, label) => { const hit = arr.find(t => re.test(t.toLowerCase())); return hit ? label + hit : ""; };
+  const first = (arr, label) => { const hit = arr.find(t => match(t.toLowerCase())); return hit ? label + hit : ""; };
   for (const m of ALL) {
     if (inScope ? !(inScope(m) && passes(m, true)) : !passes(m)) continue;
     let hit = null;
-    if (on("name")) { const names = nameList(m), sc = names.some(n => n === q) ? 3 : names.some(n => n.startsWith(q)) ? 2 : names.some(n => n.includes(q)) ? 1 : 0; if (sc) hit = ["name", sc, ""]; }
+    if (on("name")) { const names = nameList(m), sc = names.some(n => n === q) ? 3 : names.some(n => n.startsWith(q)) ? 2 : names.some(n => n.includes(q)) || (qs.length >= 4 && names.some(n => squash(n).includes(qs))) ? 1 : 0; if (sc) hit = ["name", sc, ""]; }
     if (!hit && (q.length >= 3 || SBY.size < 7)) {
       const si = searchInfo(m); let w;
-      if (on("cls") && (w = first(si.cls, "Class: "))) hit = ["cls", 0, w];
+      if (ev && on("uses") && (w = first(si.uses, "Used for: "))) hit = ["uses", 0, w];   // everyday words: what it's used for comes first
+      else if (on("cls") && (w = first(si.cls, "Class: "))) hit = ["cls", 0, w];
       else if (on("uses") && (w = first(si.uses, "Used for: "))) hit = ["uses", 0, w];
       else if (on("off") && (w = first(si.off, "Off-label: "))) hit = ["off", 0, w];
       else if (on("org") && (w = first(si.tr, "Works on: ") || first(si.hm, "Side effects may involve: "))) hit = ["org", 0, w];
@@ -906,10 +939,11 @@ function renderSearch(ctx) {
     if (hit) by[hit[0]].push([hit[1], m, hit[2]]);
   }
   const total = RGROUPS.reduce((n, [k]) => n + by[k].length, 0), PER = 40;
-  const rows = RGROUPS.flatMap(([k]) => by[k].sort((a, b) => (F.sort === "az" ? 0 : b[0] - a[0]) || a[1].title.localeCompare(b[1].title))), MAX = 60;
+  const ORDER = ev ? [...RGROUPS].sort((x, y) => (y[0] === "uses") - (x[0] === "uses")) : RGROUPS;   // everyday words: "used for" matches first
+  const rows = ORDER.flatMap(([k]) => by[k].sort((a, b) => (F.sort === "az" ? 0 : b[0] - a[0]) || a[1].title.localeCompare(b[1].title))), MAX = 60;
   const row = ([, m, why]) => `<button type="button" data-id="${esc(m.id)}"><b>${esc(m.title)}</b> <small>· ${esc(m.kind === "b" ? fmtGen(m.generic) : "Generic")}${schedOf(m) ? " · C" + schedOf(m) : ""}${m.otc === 1 ? " · OTC" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`;
-  dd.innerHTML = rows.length ? rows.slice(0, MAX).map(row).join("") + (rows.length > MAX ? `<button type="button" class="more" disabled>${rows.length - MAX} more · keep typing to narrow it down</button>` : "")
-    : `<button type="button" class="more" disabled>No matches${narrowed ? " with these filters" : ""}</button>`;
+  dd.innerHTML = (ev && rows.length ? `<div class="ddnote">Showing results for: <b>${esc(ev.label)}</b></div>` : "") + (rows.length ? rows.slice(0, MAX).map(row).join("") + (rows.length > MAX ? `<button type="button" class="more" disabled>${rows.length - MAX} more · keep typing to narrow it down</button>` : "")
+    : `<button type="button" class="more" disabled>No matches${narrowed ? " with these filters" : ""}</button>`);
   if (document.activeElement === $(ctx.q) || !dd.hidden) { dd.hidden = false; dd.scrollTop = 0; }
 }
 // ---------- Filters sheet (slides up from the bottom, like iPhone apps) ----------
@@ -969,10 +1003,8 @@ function renderMSheet() {
   if (q) q.addEventListener("input", () => {
     const v = q.value.trim().toLowerCase(), dd = msheet.querySelector("#mdd");
     if (v.length < 2) { dd.hidden = true; return; }
-    const hits = ALL.map(x => { const t = x.title.toLowerCase(), g = x.generic.toLowerCase();
-      return [t.startsWith(v) ? 3 : g.startsWith(v) ? 2 : (t.includes(v) || g.includes(v) || x.variants.some(y => y.toLowerCase().includes(v))) ? 1 : 0, x]; })
-      .filter(h => h[0]).sort((a, b) => b[0] - a[0] || a[1].title.localeCompare(b[1].title)).slice(0, 30);
-    dd.innerHTML = hits.length ? hits.map(([, x]) => `<button type="button" data-id="${esc(x.id)}"><b>${esc(x.title)}</b> <small>· ${esc(x.kind === "b" ? fmtGen(x.generic) : "Generic")}${x.id in MINE ? " · ✓ In My Meds" : ""}</small></button>`).join("") : `<button type="button" class="more" disabled>No matches</button>`;
+    const fm = findMeds(v, 40), hits = fm.list;
+    dd.innerHTML = (fm.ev && hits.length ? `<div class="ddnote">Showing results for: <b>${esc(fm.ev.label)}</b></div>` : "") + (hits.length ? hits.map(([, x, why]) => `<button type="button" data-id="${esc(x.id)}"><b>${esc(x.title)}</b> <small>· ${esc(x.kind === "b" ? fmtGen(x.generic) : "Generic")}${x.id in MINE ? " · ✓ In My Meds" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`).join("") : `<button type="button" class="more" disabled>No matches</button>`);
     dd.hidden = false;
   });
 }
@@ -1375,13 +1407,11 @@ function ixResults() {
 $("ixQ").addEventListener("input", () => {
   const q = $("ixQ").value.trim().toLowerCase();
   if (q.length < 2) { $("ixSug").hidden = true; return; }
-  const meds = ALL.map(m => { const t = m.title.toLowerCase(), g = m.generic.toLowerCase();
-    const sc = t.startsWith(q) ? 3 : g.startsWith(q) ? 2 : (t.includes(q) || g.includes(q) || m.variants.some(v => v.toLowerCase().includes(q))) ? 1 : 0; return [sc, m]; })
-    .filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1].title.localeCompare(b[1].title)).slice(0, 6);
+  const fm = findMeds(q, fmLimit(q)), meds = fm.list;
   const sup = IX.supp.map((s, i) => [s, i]).filter(([s]) => s[0].toLowerCase().includes(q)).slice(0, 3);
   const html = [...sup.map(([s, i]) => `<button type="button" data-k="s:${i}"><b>${esc(s[0])}</b> <small>· Supplement</small></button>`),
-    ...meds.map(([, m]) => `<button type="button" data-k="${esc(m.id)}"><b>${esc(m.title)}</b> <small>· ${esc(m.kind === "b" ? fmtGen(m.generic) : "Generic")}${schedOf(m) ? " · C" + schedOf(m) : ""}</small></button>`)].join("");
-  $("ixSug").innerHTML = html || `<button type="button" disabled><small>No matches</small></button>`; $("ixSug").hidden = false;
+    ...meds.map(([, m, why]) => `<button type="button" data-k="${esc(m.id)}"><b>${esc(m.title)}</b> <small>· ${esc(m.kind === "b" ? fmtGen(m.generic) : "Generic")}${schedOf(m) ? " · C" + schedOf(m) : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`)].join("");
+  $("ixSug").innerHTML = html ? (fm.ev && meds.length ? `<div class="ddnote">Showing results for: <b>${esc(fm.ev.label)}</b></div>` : "") + html : `<button type="button" disabled><small>No matches</small></button>`; $("ixSug").hidden = false;
 });
 attachDYM($("ixQ"), () => medVocab().concat(supVocab()));
 (() => {   // the search box scrolls up with the page, then gets stuck at the top of the screen
