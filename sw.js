@@ -1,7 +1,7 @@
 // Offline support. Change VERSION whenever you upload a new index.html.
 // The app opens instantly from the saved copy, then quietly checks GitHub for a newer version.
 // When one is found, it's saved for next time and the app shows "New version ready · Reload".
-const VERSION = "medifind-v76";
+const VERSION = "medifind-v77";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
