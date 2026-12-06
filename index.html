@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Medifind">
@@ -52,7 +52,7 @@ body::before{content:"";position:fixed;top:0;left:0;width:100vw;height:100lvh;z-
  /* pages sit side by side; the phone itself handles the sideways swipe and snaps to a page */
 #pager{position:fixed;inset:0;z-index:1;display:flex;overflow:hidden;overscroll-behavior:none}
 #pager::-webkit-scrollbar{display:none}
-.pane{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}
+.pane{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .pane[hidden]{display:none!important}
 .wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding-top:calc(22px + var(--sat));padding-bottom:calc(48px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
@@ -330,6 +330,10 @@ body.qdocked .hero{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:40}
 .offlink .oi{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#1f4e8a;color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.06em}
 .offlink .ot{flex:1;min-width:0}.offlink b{display:block}.offlink small{display:block;color:var(--sub);font-size:.8rem}
 .offlink em{font-style:normal;color:#f3c85a;font-weight:700}
+/* app feel: taps never zoom the page (no double-tap or pinch zoom) */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,label,input,select,textarea,summary,.seg,.tabbar,#side{touch-action:manipulation}
+input[type=range]{touch-action:pan-y}
 /* bottom tab bar: floating, solid */
 .tbblur{position:fixed;left:0;right:0;bottom:0;height:calc(100px + env(safe-area-inset-bottom,0px));z-index:47;pointer-events:none;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--sky2) 35%,transparent);
@@ -404,6 +408,14 @@ body.qdocked .hero{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:40}
 .ixres .what{color:var(--sub);font-size:.82rem;margin-top:6px}
 .ixnone{color:var(--sub);font-size:.88rem}
 .ixleg{font-size:.75rem;color:var(--fine);margin-top:14px;line-height:1.5}
+.ixleg i{font-style:normal;font-weight:700}
+.ixsrc{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px;font-size:.72rem;color:var(--sub)}
+.ixsrc i{font-style:normal;font-weight:700;border:1px solid var(--fline);border-radius:999px;padding:2px 8px;color:var(--text)}
+.ixsrc i.fda{border-color:#3d6fb0;color:#8fb8ef}
+:root:not([data-mode="dark"]) .ixsrc i.fda{color:#1f4e8a}
+.ixfda{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(61,111,176,.12);font-size:.82rem;line-height:1.42;color:var(--text)}
+.ixfda b{color:var(--sub);font-weight:700}.ixfda a{color:var(--teal-txt);font-weight:700;text-decoration:none;white-space:nowrap}
+.ixwait{font-size:.8rem;color:var(--sub);margin:-2px 0 8px}
 /* Settings is its own page: nothing else on the home page shows while it's open */
 #settings .settitle{margin:0 0 4px;font-size:1.35rem;font-weight:700;color:var(--text)}
 @media (min-width:900px){ body:not(.split) #settings{max-width:760px;width:100%;margin:0 auto} }
@@ -1240,7 +1252,63 @@ function ixItem(k) {
   if (k.startsWith("s:")) { const s = IX.supp[+k.slice(2)]; return s && { name: s[0], sub: "Supplement / everyday item", gen: s[1].replace(/-/g, " ") }; }
   const m = med(k); return m && { name: m.title, sub: m.kind === "b" ? fmtGen(m.generic) : "Generic", gen: m.generic };
 }
-const LV = { 3: ["MAJOR", "var(--top)"], 2: ["MODERATE", "var(--mid)"], 1: ["MINOR", "#5a8fb8"] };
+const LV = { 3: ["MAJOR", "var(--top)"], 2: ["MODERATE", "var(--mid)"], 1: ["MINOR", "#5a8fb8"], 0: ["NOT RATED", "#7d8a99"] };
+// ---------- Extra interaction sources: DDInter (research database) and the official FDA labels ----------
+const SALTW = new Set("hydrochloride hcl dihydrochloride sodium potassium calcium magnesium sulfate sulphate maleate mesylate besylate tartrate bitartrate succinate citrate acetate fumarate phosphate bromide hydrobromide monohydrate dihydrate trihydrate hemihydrate anhydrous hyclate propionate dipropionate valerate furoate lactate gluconate nitrate oxalate tosylate edisylate napsylate pamoate xinafoate disodium dipotassium hydrate trometamol tromethamine meglumine lysine benzoate stearate palmitate decanoate enanthate cypionate undecanoate camsylate ethylsuccinate estolate bisulfate besilate mesilate sesquihydrate pentahydrate hexahydrate heptahydrate decahydrate hemisulfate hemitartrate subsalicylate base free".split(" "));
+const ingKey = n => { const w = n.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z0-9\- ]+/g, " ").split(/\s+/).filter(Boolean), c = w.filter(x => !SALTW.has(x)); return (c.length ? c : w).join(" "); };
+let DDI = null, ddiLoading = false;
+function loadDDI() {   // DDInter pairs, built weekly on GitHub (ddinter.json); saved on the phone by the offline cache
+  if (DDI || ddiLoading) return; ddiLoading = true;
+  fetch("ddinter.json").then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.names) return;
+    const idx = new Map(j.names.map((n, i) => [n, i])), pairs = new Map();
+    for (const t of j.pairs.split(";")) { const lv = t.slice(-1), [a, b] = t.slice(0, -1).split(",").map(x => parseInt(x, 36)); pairs.set(a + "," + b, { M: 3, O: 2, N: 1, U: 0 }[lv]); }
+    DDI = { idx, pairs, updated: j.updated };
+  }).catch(() => {}).finally(() => { ddiLoading = false; if (ixShown && CUR === "ixView") renderIx(); });
+}
+function ddiLevel(genA, genB) {
+  if (!DDI) return null; let best = null;
+  for (const a of genA.split(";")) for (const b of genB.split(";")) {
+    const ia = DDI.idx.get(ingKey(a)), ib = DDI.idx.get(ingKey(b)); if (ia === undefined || ib === undefined) continue;
+    const lv = DDI.pairs.get(Math.min(ia, ib) + "," + Math.max(ia, ib)); if (lv !== undefined && (best === null || lv > best)) best = lv;
+  }
+  return best;
+}
+// FDA label "Drug interactions" section, fetched from openFDA when you check, then saved on the phone for 30 days
+let FDAIX = {}; try { FDAIX = JSON.parse(localStorage.getItem("medifind-fdaix")) || {}; } catch (e) {}
+const fdaPending = new Set();
+function loadFDA(gen) {
+  const c = FDAIX[gen]; if ((c && Date.now() - c.at < 30 * 864e5) || fdaPending.has(gen)) return;
+  fdaPending.add(gen);
+  const parts = gen.split(";").map(x => x.trim().replace(/["\\]/g, ""));
+  const url = "https://api.fda.gov/drug/label.json?limit=10&search=" + encodeURIComponent(parts.map(x => `openfda.generic_name:"${x}"`).join(" AND ")).replace(/%20/g, "+");
+  fetch(url).then(r => r.status === 404 ? { results: [] } : r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    const res = (j.results || []).filter(x => x.drug_interactions).sort((a, b) => ((((b.openfda || {}).generic_name || [""])[0].split(/,| and /i).length === parts.length) - (((a.openfda || {}).generic_name || [""])[0].split(/,| and /i).length === parts.length)) || (b.effective_time || "").localeCompare(a.effective_time || ""));
+    const x = res[0];
+    FDAIX[gen] = { at: Date.now(), t: x ? x.drug_interactions.join(" ").replace(/\s+/g, " ").slice(0, 24000) : "", s: x ? x.set_id : "" };
+    const keys = Object.keys(FDAIX).sort((a, b) => FDAIX[b].at - FDAIX[a].at); keys.slice(40).forEach(k => delete FDAIX[k]);
+    try { localStorage.setItem("medifind-fdaix", JSON.stringify(FDAIX)); } catch (e) {}
+  }).catch(() => {}).finally(() => { fdaPending.delete(gen); if (ixShown && CUR === "ixView") renderIx(); });
+}
+const LABEL_WORDS = { SSRI: ["SSRI", "selective serotonin reuptake"], SNRI: ["SNRI", "serotonin and norepinephrine reuptake", "serotonin-norepinephrine"], TCA: ["tricyclic"], TRIPTAN: ["triptan"], MAOI: ["MAOI", "monoamine oxidase inhibitor"],
+  OPIOID: ["opioid"], BENZO: ["benzodiazepine"], ANTICOAG: ["anticoagulant"], ANTIPLT: ["antiplatelet", "platelet aggregation inhibitor"], NSAID: ["NSAID", "nonsteroidal anti-inflammatory"], ACEI: ["ACE inhibitor", "angiotensin converting enzyme", "angiotensin-converting enzyme"],
+  ARB: ["angiotensin receptor blocker", "angiotensin II receptor"], THIAZIDE: ["thiazide"], LOOP: ["loop diuretic"], KSPARE: ["potassium-sparing"], KSUPP: ["potassium supplement"], HORMBC: ["oral contraceptive", "hormonal contraceptive"],
+  PDE5: ["PDE5", "PDE-5", "phosphodiesterase type 5"], NITRATE: ["nitrate"], ALPHA: ["alpha blocker", "alpha-blocker", "alpha-adrenergic block"], SULFONYLUREA: ["sulfonylurea"], INSULIN: ["insulin"], BETABLOCK: ["beta blocker", "beta-blocker", "beta-adrenergic block"],
+  STATIN: ["statin", "HMG-CoA reductase"], ANTIPSY: ["antipsychotic"], ANTICHOL: ["anticholinergic"], STIMULANT: ["CNS stimulant", "amphetamine"], PPI: ["proton pump inhibitor"], H2: ["H2 receptor", "H2-receptor"], RELAX: ["muscle relaxant"],
+  CNS_OTHER: ["CNS depressant"], SEDANTIHIST: ["sedating antihistamine"], CYP3A4_STRONG: ["strong CYP3A4 inhibitor", "strong CYP3A inhibitor", "strong inhibitors of CYP3A"], CYP3A4_MOD: ["moderate CYP3A4 inhibitor", "moderate CYP3A inhibitor"],
+  INDUCER: ["CYP3A4 inducer", "CYP3A inducer", "strong inducer"], CYP2D6_STRONG: ["CYP2D6 inhibitor", "inhibitors of CYP2D6"], CYP1A2_STRONG: ["CYP1A2 inhibitor"], ERGOT: ["ergot"], CHOLINESTERASE: ["cholinesterase inhibitor"],
+  BISPHOS: ["bisphosphonate"], DIGOXIN: ["digoxin"], WARFARIN: ["warfarin"], LITHIUM: ["lithium"], METFORMIN: ["metformin"], CLOPIDOGREL: ["clopidogrel"], ACETAMINOPHEN: ["acetaminophen"] };
+function labelSnippet(textGen, otherGen, otherGroups) {   // sentences in one label that mention the other medicine or its drug class
+  const L = FDAIX[textGen]; if (!L || !L.t) return null;
+  const terms = [...otherGen.split(";").map(x => ingKey(x)).filter(x => x.length > 3), ...[...otherGroups].flatMap(g => LABEL_WORDS[g] || [])];
+  if (!terms.length) return null;
+  const re = new RegExp("\\b(" + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]")).join("|") + ")", "i");
+  const hits = L.t.split(/(?<=[.;])\s+(?=[A-Z0-9])/).filter(x => re.test(x));
+  if (!hits.length) return null;
+  const txt = hits.slice(0, 2).map(x => x.length > 320 ? x.slice(0, 320).replace(/\s\S*$/, "") + "…" : x).join(" ");
+  return { txt, url: L.s ? `https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${encodeURIComponent(L.s)}` : "" };
+}
 function ixAdd(k) { if (!IXL.includes(k) && ixItem(k)) { IXL.push(k); ixSave(); } $("ixQ").value = ""; $("ixSug").hidden = true; renderIx(); }
 function renderIx() {
   IXL = IXL.filter(k => ixItem(k));
@@ -1266,7 +1334,21 @@ function ixResults() {
   }
   // one finding per pair: the most serious, and among those the most specific rule
   const best = {}; pairs.forEach(p => { const c = best[p.key]; if (!c || p.lv > c.lv || (p.lv === c.lv && p.spec < c.spec)) best[p.key] = p; });
+  // add DDInter levels and FDA label text, and say where each warning comes from
+  const meds = its.map((it, i) => [it, i]).filter(([it]) => !it.k.startsWith("s:"));
+  loadDDI(); meds.forEach(([it]) => loadFDA(it.gen));
+  for (let x = 0; x < meds.length; x++) for (let y = x + 1; y < meds.length; y++) {
+    const [a, i] = meds[x], [b, j] = meds[y], key = i + "|" + j;
+    const dd = ddiLevel(a.gen, b.gen), fa = labelSnippet(a.gen, b.gen, b.g), fb = labelSnippet(b.gen, a.gen, a.g);
+    const fda = fa ? { ...fa, of: a.name } : fb ? { ...fb, of: b.name } : null;
+    if (best[key]) { best[key].mf = best[key].lv; if (dd !== null) { best[key].dd = dd; best[key].lv = Math.max(best[key].lv, dd); } best[key].fda = fda; continue; }
+    if (dd === null && !fda) continue;
+    best[key] = { lv: dd !== null ? dd : 0, t: a.name + " + " + b.name, dd, fda, key,
+      txt: dd !== null ? `DDInter, a research database of drug interactions, lists this as a ${LV[dd][0].toLowerCase()} interaction.` : `The official FDA label mentions this combination.`,
+      what: dd === 3 ? "Avoid unless a doctor or pharmacist says it's OK." : "Ask a pharmacist whether this combination needs any changes or monitoring." };
+  }
   const shownPairs = Object.values(best);
+  const waiting = meds.length > 1 && (ddiLoading || meds.some(([it]) => fdaPending.has(it.gen)));
   its.forEach(it => {
     const top = {};
     for (const [g, lv, title, txt, what] of IX.food) if (it.g.has(g) && (!top[title] || top[title].lv < lv)) top[title] = { lv, t: title + " + " + it.name, txt, what };
@@ -1280,13 +1362,15 @@ function ixResults() {
   }
   const sortLv = arr => arr.sort((x, y) => y.lv - x.lv);
   const n = lv => [...shownPairs, ...food].filter(x => x.lv === lv).length;
-  const card = x => `<div class="ixres" style="border-color:${LV[x.lv][1]}"><div class="top"><b>${esc(x.t)}</b><span class="lv" style="background:${LV[x.lv][1]}">${LV[x.lv][0]}</span></div><p>${esc(x.txt)}</p><div class="what">What to do: ${esc(x.what)}</div></div>`;
+  const srcs = x => x.mf === undefined && x.dd === undefined && !x.fda ? "" : `<div class="ixsrc"><span>Sources:</span>${x.mf !== undefined ? `<i>MediFind</i>` : ""}${x.dd !== undefined && x.dd !== null ? `<i>DDInter · ${LV[x.dd][0].toLowerCase()}</i>` : ""}${x.fda ? `<i class="fda">FDA label</i>` : ""}</div>`;
+  const fdaBox = x => x.fda ? `<div class="ixfda"><b>${esc(x.fda.of)}'s FDA label says:</b> “${esc(x.fda.txt)}”${x.fda.url ? ` <a href="${x.fda.url}" target="_blank" rel="noopener">Open label ›</a>` : ""}</div>` : "";
+  const card = x => `<div class="ixres" style="border-color:${LV[x.lv][1]}"><div class="top"><b>${esc(x.t)}</b><span class="lv" style="background:${LV[x.lv][1]}">${LV[x.lv][0]}</span></div><p>${esc(x.txt)}</p><div class="what">What to do: ${esc(x.what)}</div>${fdaBox(x)}${srcs(x)}</div>`;
   return `<div class="card" style="padding:18px 16px" id="ixOut"><h2 class="ixh">Results</h2><p class="ixsub">${its.map(x => esc(x.name)).join(" · ")}</p>
     <div class="ixsum">${[3, 2, 1].map(lv => `<div style="background:${LV[lv][1]}">${n(lv)}<small>${LV[lv][0]}</small></div>`).join("")}</div>
-    <div class="ixsec">Between your medicines</div>${its.length < 2 ? `<div class="ixnone">Add at least two to check them against each other.</div>` : shownPairs.length ? sortLv(shownPairs).map(card).join("") : `<div class="ixnone">No interactions found between these.</div>`}
+    <div class="ixsec">Between your medicines</div>${waiting ? `<div class="ixwait">Checking DDInter and the FDA labels…</div>` : ""}${its.length < 2 ? `<div class="ixnone">Add at least two to check them against each other.</div>` : shownPairs.length ? sortLv(shownPairs).map(card).join("") : `<div class="ixnone">No interactions found between these.</div>`}
     <div class="ixsec">Alcohol and food</div>${food.length ? sortLv(food).map(card).join("") : `<div class="ixnone">No alcohol or food warnings found.</div>`}
     <div class="ixsec">Duplicate therapy</div>${dups.length ? dups.map(d => `<div class="ixres" style="border-color:var(--teal)"><b>${esc(d.label)}</b><p>${d.names.map(esc).join(" + ")}</p><div class="what">Check that both are meant to be taken together.</div></div>`).join("") : `<div class="ixnone">No duplicates found.</div>`}
-    <div class="ixleg"><b>Major:</b> avoid the combination; risks usually outweigh benefits. <b>Moderate:</b> usually avoid, or use only with monitoring. <b>Minor:</b> small risk; be aware.<br>Not finding an interaction doesn't mean none exists. Written for personal reference; always confirm with a pharmacist.</div></div>`;
+    <div class="ixleg"><b>Major:</b> avoid the combination; risks usually outweigh benefits. <b>Moderate:</b> usually avoid, or use only with monitoring. <b>Minor:</b> small risk; be aware.<br>Not finding an interaction doesn't mean none exists. Written for personal reference; always confirm with a pharmacist.<br><b>Where warnings come from:</b> <i>MediFind</i> = MediFind's own rules. <i>DDInter</i> = DDInter 2.0 research database (ddinter2.scbdd.com, CC BY-NC-SA 4.0)${DDI ? `, updated ${fdaDate(DDI.updated)}` : ""}. <i>FDA label</i> = the official label's "Drug interactions" section, from openFDA (needs internet the first time).</div></div>`;
 }
 $("ixQ").addEventListener("input", () => {
   const q = $("ixQ").value.trim().toLowerCase();
@@ -1401,10 +1485,11 @@ $("reset").onclick = () => {
   if (custom) { editing = null; jump(-2); } else { openCard(editing, "", true); slide(-1); }
 };
 let tt;
-function toast(msg, undo) {   // short message; with undo it gets an UNDO button and stays 5 seconds
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));   // iPhone: no pinch zoom
+function toast(msg, undo, label = "Undo", ms = 5000) {   // short message; with undo it gets an Undo button and stays 5 seconds
   const t = $("toast"); t.classList.toggle("wide", !!undo);
-  t.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<button type="button">Undo</button>` : "");
-  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, undo ? 5000 : 1800);
+  t.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<button type="button">${esc(label)}</button>` : "");
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, undo ? ms : 1800);
   if (undo) t.querySelector("button").onclick = () => { t.hidden = true; clearTimeout(tt); undo(); };
 }
 
@@ -1848,7 +1933,12 @@ $("imp").onchange = async e => {
 
 renderList();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", e => {   // a newer version was downloaded in the background
+    if (e.data === "medifind-update-ready") toast("New version ready", () => location.reload(), "Reload", 12000);
+  });
+}
 </script>
 </body>
 </html>
