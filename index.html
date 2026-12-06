@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Medifind</title>
-<script>try{if(localStorage.getItem("medifind-mode")==="dark")document.documentElement.dataset.mode="dark"}catch(e){}</script>
+<script>try{var m=localStorage.getItem("medifind-mode");if(m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.mode="dark";var t=+localStorage.getItem("medifind-ts");if(t)document.documentElement.style.setProperty("--ts",t)}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap">
 <style>
 /* NION medical theme: pale sky background with drifting dots and a DNA strand, dark rounded cards, teal icons, coral actions. */
@@ -39,9 +39,9 @@
   color-scheme:dark;
 }
 [hidden]{display:none!important}
-html{background:var(--sky3);overflow:hidden;height:100%;overscroll-behavior:none}
+html{background:var(--sky3);overflow:hidden;height:100%;overscroll-behavior:none;font-size:calc(16px * var(--ts,1))}
 body{overflow:hidden;height:100%;overscroll-behavior:none}
-body{margin:0;min-height:100vh;font-family:var(--font);font-size:15px;line-height:1.45;color:var(--text);background:transparent}
+body{margin:0;min-height:100vh;font-family:var(--font);font-size:calc(15px * var(--ts,1));line-height:1.45;color:var(--text);background:transparent}
 /* soft shade behind the clock and battery so the white status bar stays readable in light mode */
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--sat) + 14px);z-index:5;pointer-events:none;
   background:linear-gradient(rgba(25,45,70,var(--scrim)),rgba(25,45,70,0))}
@@ -94,7 +94,7 @@ button{font:inherit;cursor:pointer}
 .figure canvas{position:absolute;top:0;left:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 72%,transparent 100%)}
 .hero h1{margin:0;font-size:1.25rem;font-weight:700}
 .hero p{margin:2px 0 12px;color:var(--sub);font-size:.85rem}
-input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%;box-sizing:border-box}
+input,select,textarea{font:inherit;font-size:max(16px,calc(16px * var(--ts,1)));color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%;box-sizing:border-box}
 input::placeholder,textarea::placeholder{color:var(--ph)}
 input,textarea,form select{border-color:var(--fline)}
 select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--arrow) 50%),linear-gradient(135deg,var(--arrow) 50%,transparent 50%);
@@ -346,7 +346,7 @@ input[type=range]{touch-action:pan-y}
 .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--sub);font:inherit;padding:4px 0;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
 .tabbar .i{position:relative;width:30px;height:30px;display:grid;place-items:center;transition:background .2s}
 .tabbar svg{width:24px;height:24px}
-.tabbar small{font-size:.66rem;font-weight:700;white-space:nowrap}
+.tabbar small{font-size:10.5px;font-weight:700;white-space:nowrap}
 .tabbar .on{color:var(--teal-txt)}.tabbar .on .i{background:var(--chipbg);border-radius:10px;width:44px}
 .tabbar .add .i{width:42px;height:42px;border-radius:50%;background:linear-gradient(160deg,var(--coral),var(--salmon));color:#fff;margin-top:-4px;box-shadow:0 6px 14px rgba(200,70,50,.4)}
 .tabbar .add.on .i{width:42px;border-radius:50%;background:linear-gradient(160deg,var(--coral),var(--salmon))}
@@ -499,6 +499,7 @@ form select{background-color:var(--field)}
 :root:not([data-mode="dark"]) .toast{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.5));border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 10px 28px rgba(30,50,80,.22)}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,12px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .toast.wide{padding:6px 6px 6px 16px}
+.toast{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .toast span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast button{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 13px;font:inherit;font-size:.8rem;font-weight:800;letter-spacing:.04em;cursor:pointer;
   color:#fff;background:linear-gradient(160deg,var(--coral),var(--salmon));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 10px rgba(255,90,74,.35)}
@@ -509,6 +510,31 @@ form select{background-color:var(--field)}
 @keyframes trace{to{stroke-dashoffset:0}}
 @keyframes inR{from{opacity:.35;transform:translateX(30%)}}
 @keyframes inL{from{opacity:.35;transform:translateX(-30%)}}
+
+/* My Meds: group "Check all", swipe-left actions */
+.mgrp{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mchk{border:0;background:none;color:var(--teal-txt);font:inherit;font-size:.72rem;font-weight:700;letter-spacing:.02em;text-transform:none;padding:6px 0 6px 8px;cursor:pointer;white-space:nowrap}
+#tsSeg button{white-space:nowrap;padding:8px 4px;font-size:14px;line-height:1.2}
+.swr{position:relative;border-radius:18px}
+.swr>.swi{position:relative;z-index:1}
+.swa{position:absolute;top:1px;bottom:1px;right:1px;display:flex;border-radius:0 17px 17px 0;overflow:hidden;visibility:hidden}
+.swr.open .swa{visibility:visible}
+.swa button{width:78px;border:0;color:#fff;font:inherit;font-size:.78rem;font-weight:700;line-height:1.25;cursor:pointer}
+.swa [data-a="note"]{background:var(--teal)}.swa [data-a="rm"]{background:#d64545}
+/* typed letters in search results */
+mark.hl{background:none;color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:2px}
+/* press-and-hold menu */
+.sdd button[data-id],.item[data-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#lpmBg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.18)}
+#lpm{position:fixed;z-index:71;min-width:220px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px;border-radius:18px;color:var(--text);
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 14px 34px rgba(0,0,0,.4);animation:lpmIn .2s cubic-bezier(.2,.9,.3,1.3)}
+:root:not([data-mode="dark"]) #lpm{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.66));border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(30,50,80,.25)}
+#lpm .lpt{padding:8px 12px 6px;font-size:.78rem;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lpm button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);font:inherit;font-weight:600;font-size:.95rem;padding:11px 12px;border-radius:12px;cursor:pointer}
+#lpm button+button{border-top:1px solid var(--fline)}
+#lpm button:active{background:var(--chipbg)}#lpm button:disabled{color:var(--sub)}
+@keyframes lpmIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -594,7 +620,10 @@ form select{background-color:var(--field)}
         <div style="display:flex;flex-direction:column;gap:10px">
           <h2 class="settitle">Settings</h2>
           <b>Appearance</b>
-          <div class="seg" id="modeSeg" role="group" aria-label="Appearance"><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div>
+          <div class="seg" id="modeSeg" role="group" aria-label="Appearance"><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button><button type="button" data-mode="auto">Auto</button></div>
+          <span class="fine" style="margin-top:-4px">Auto follows your phone's light or dark setting.</span>
+          <b style="margin-top:6px">Text size</b>
+          <div class="seg" id="tsSeg" role="group" aria-label="Text size"><button type="button" data-ts="0.9" style="font-size:12px">Small</button><button type="button" data-ts="1" style="font-size:14px">Normal</button><button type="button" data-ts="1.12" style="font-size:16px">Large</button><button type="button" data-ts="1.25" style="font-size:18px">X-Large</button></div>
           <b style="margin-top:6px">Information</b>
           <label class="tog" for="opt-preg"><span>Show pregnancy info</span><input type="checkbox" id="opt-preg"><i></i></label>
           <b style="margin-top:6px">Official FDA info</b>
@@ -837,6 +866,12 @@ const wordRe = q => {   // word-start match that treats singular and plural alik
   }
   return new RegExp("(^|[^a-z0-9])(" + forms.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")");
 };
+const hl = (t, q) => {   // bold the letters you typed (word start first)
+  t = String(t); if (!q) return esc(t);
+  const lo = t.toLowerCase(); let i = -1, k = lo.indexOf(q);
+  while (k >= 0) { if (k === 0 || !/[a-z0-9]/.test(lo[k - 1])) { i = k; break; } if (i < 0) i = k; k = lo.indexOf(q, k + 1); }
+  return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark class="hl">' + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+};
 // ---------- Everyday words: "water pill" means diuretic, "birthcontrol" means birth control ----------
 const termRe = t => {   // "allerg*" = any word starting with it; otherwise the whole word (or its plural)
   const e = t.replace(/\*$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]");
@@ -941,7 +976,7 @@ function renderSearch(ctx) {
   const total = RGROUPS.reduce((n, [k]) => n + by[k].length, 0), PER = 40;
   const ORDER = ev ? [...RGROUPS].sort((x, y) => (y[0] === "uses") - (x[0] === "uses")) : RGROUPS;   // everyday words: "used for" matches first
   const rows = ORDER.flatMap(([k]) => by[k].sort((a, b) => (F.sort === "az" ? 0 : b[0] - a[0]) || a[1].title.localeCompare(b[1].title))), MAX = 400;   // show every result for normal searches (e.g. all 141 birth control medicines)
-  const row = ([, m, why]) => `<button type="button" data-id="${esc(m.id)}"><b>${esc(m.title)}</b> <small>· ${esc(m.kind === "b" ? fmtGen(m.generic) : "Generic")}${schedOf(m) ? " · C" + schedOf(m) : ""}${m.otc === 1 ? " · OTC" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`;
+  const row = ([, m, why]) => `<button type="button" data-id="${esc(m.id)}"><b>${hl(m.title, q)}</b> <small>· ${hl(m.kind === "b" ? fmtGen(m.generic) : "Generic", q)}${schedOf(m) ? " · C" + schedOf(m) : ""}${m.otc === 1 ? " · OTC" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`;
   dd.innerHTML = (ev && rows.length ? `<div class="ddnote">Showing results for: <b>${esc(ev.label)}</b></div>` : "") + (rows.length ? rows.slice(0, MAX).map(row).join("") + (rows.length > MAX ? `<button type="button" class="more" disabled>${rows.length - MAX} more · keep typing to narrow it down</button>` : "")
     : `<button type="button" class="more" disabled>No matches${narrowed ? " with these filters" : ""}</button>`);
   if (document.activeElement === $(ctx.q) || !dd.hidden) { dd.hidden = false; dd.scrollTop = 0; }
@@ -1004,7 +1039,7 @@ function renderMSheet() {
     const v = q.value.trim().toLowerCase(), dd = msheet.querySelector("#mdd");
     if (v.length < 2) { dd.hidden = true; return; }
     const fm = findMeds(v, 40), hits = fm.list;
-    dd.innerHTML = (fm.ev && hits.length ? `<div class="ddnote">Showing results for: <b>${esc(fm.ev.label)}</b></div>` : "") + (hits.length ? hits.map(([, x, why]) => `<button type="button" data-id="${esc(x.id)}"><b>${esc(x.title)}</b> <small>· ${esc(x.kind === "b" ? fmtGen(x.generic) : "Generic")}${x.id in MINE ? " · ✓ In My Meds" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`).join("") : `<button type="button" class="more" disabled>No matches</button>`);
+    dd.innerHTML = (fm.ev && hits.length ? `<div class="ddnote">Showing results for: <b>${esc(fm.ev.label)}</b></div>` : "") + (hits.length ? hits.map(([, x, why]) => `<button type="button" data-id="${esc(x.id)}"><b>${hl(x.title, v)}</b> <small>· ${hl(x.kind === "b" ? fmtGen(x.generic) : "Generic", v)}${x.id in MINE ? " · ✓ In My Meds" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`).join("") : `<button type="button" class="more" disabled>No matches</button>`);
     dd.hidden = false;
   });
 }
@@ -1015,6 +1050,7 @@ function openMSheet(id) {
 function closeMSheet() { msheet.classList.remove("open"); msheetBg.classList.remove("open"); document.activeElement.blur(); setTimeout(() => { msheet.hidden = msheetBg.hidden = true; }, 280); }
 function mineChanged(id) { if (current === id) openCard(id, undefined, true); if (CUR === "mineView") renderMine(); }
 msheetBg.onclick = closeMSheet;
+dragDown(msheet, closeMSheet, true);
 msheet.addEventListener("click", e => {
   const pick = e.target.closest("#mdd button[data-id]"); if (pick) { mPick = pick.dataset.id; renderMSheet(); return; }
   const a = e.target.closest("[data-act]"); if (!a) return; const act = a.dataset.act, id = mPick;
@@ -1046,12 +1082,16 @@ sheet.addEventListener("click", e => {
   else if (sc.set.has(v)) { if (sc.set.size === 1) return toast("Keep at least one on"); sc.set.delete(v); } else sc.set.add(v);
   syncFilters();
 });
-(() => {   // drag the sheet down to close it
+function dragDown(el, close, fromBody) {   // drag a bottom sheet down to close it
   let y0 = null;
-  sheet.addEventListener("touchstart", e => { if (e.target.closest(".fs-top")) y0 = e.touches[0].clientY; }, { passive: true });
-  sheet.addEventListener("touchmove", e => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transition = "none"; sheet.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sheet.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; sheet.style.transition = sheet.style.transform = ""; if (dy > 80) closeSheet(); });
-})();
+  el.addEventListener("touchstart", e => {
+    const body = el.querySelector(".fs-body");
+    if (e.target.closest(".fs-top") || (fromBody && body && body.scrollTop <= 0 && !e.target.closest("input,textarea,.sdd"))) y0 = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener("touchmove", e => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); if (dy < 6) return; el.style.transition = "none"; el.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  el.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; el.style.transition = el.style.transform = ""; if (dy > 80) close(); });
+}
+dragDown(sheet, closeSheet);
 $("recList").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) go({ v: "card", id: b.dataset.id, name: "" }); });
 $("recClear").onclick = () => { const was = RECENT.slice(); RECENT = []; try { localStorage.setItem("medifind-recent", "[]"); } catch (e) {} renderRecent();
   toast("Recently viewed cleared", () => { RECENT = was; try { localStorage.setItem("medifind-recent", JSON.stringify(RECENT)); } catch (e) {} renderRecent(); }); };
@@ -1066,18 +1106,97 @@ $("bq").addEventListener("input", () => renderSearch(BRC));
 document.addEventListener("pointerdown", e => { for (const id of ["qdd", "bdd"]) if (!$(id).hidden && !e.target.closest(".qwrap") && !e.target.closest(".dym")) $(id).hidden = true; });
 $("brBack").onclick = () => slide(-1);
 document.querySelectorAll(".sbtn").forEach(b => b.onclick = () => go({ v: "br", s: b.dataset.s }));
+let MGRPS = [];
 function renderMine() {   // My Meds: the medicines you saved, by note or A–Z
   const ms = ALL.filter(m => m.id in MINE).sort((a, b) => a.title.localeCompare(b.title));
   document.querySelectorAll("#mineSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === MSORT));
   $("mineSeg").hidden = !ms.length;
   const row = m => itemHTML(m, MINE[m.id] ? "Note: " + MINE[m.id] : "");
   if (!ms.length) { $("mineList").innerHTML = `<div class="card empty">Nothing saved yet. Tap <b>Add</b> below, or tap <b>+ My Meds</b> on any medicine, and give it a note like "My medication" or "Mom's meds".</div>`; return; }
-  if (MSORT === "az") { $("mineList").innerHTML = ms.map(row).join(""); return; }
+  const sw = h => h.replace(/^<button class="card item" type="button" data-id="([^"]*)"/, (a, id) => `<div class="swr" data-id="${id}"><div class="swa"><button type="button" data-a="note">Edit<br>note</button><button type="button" data-a="rm">Remove</button></div>` + a.replace('class="card item"', 'class="card item swi"')) + "</div>";
+  MGRPS = [];
+  if (MSORT === "az") { $("mineList").innerHTML = ms.map(m => sw(row(m))).join(""); return; }
   const groups = new Map();
   for (const m of ms) { const n = (MINE[m.id] || "").trim(), k = n.toLowerCase(); if (!groups.has(k)) groups.set(k, [n || "No note", []]); groups.get(k)[1].push(m); }
   $("mineList").innerHTML = [...groups.entries()].sort((a, b) => (a[0] === "") - (b[0] === "") || a[0].localeCompare(b[0]))
-    .map(([, [label, arr]]) => `<div class="mgrp">${esc(label)} · ${arr.length}</div>` + arr.map(m => itemHTML(m, "")).join("")).join("");
+    .map(([, [label, arr]]) => `<div class="mgrp"><span>${esc(label)} · ${arr.length}</span>${arr.length > 1 ? `<button type="button" class="mchk" data-g="${MGRPS.push(arr.map(m => m.id)) - 1}">Check all for interactions ›</button>` : ""}</div>` + arr.map(m => sw(itemHTML(m, ""))).join("")).join("");
 }
+// ---------- My Meds: swipe a row left for Edit note / Remove; "Check all" sends a group to Interactions ----------
+function checkGroup(ids) {
+  const was = IXL.slice(); IXL = ids.slice(); ixSave(); ixShown = IXL.length > 1;
+  if (CUR === "ixView") renderIx(); else go({ v: "ix" });
+  if (was.length && was.join() !== IXL.join()) toast("Interaction list replaced", () => { IXL = was; ixSave(); ixShown = IXL.length > 1; renderIx(); });
+}
+(() => {
+  const list = $("mineList"), W = 156; let open = null, st = null, moved = false;
+  const set = (r, x, anim) => { const it = r.querySelector(".swi"); it.style.transition = anim ? "transform .22s ease" : "none"; it.style.transform = x ? `translateX(${x}px)` : ""; r.classList.toggle("open", x < 0); };
+  const closeOpen = () => { if (open) { set(open, 0, true); open = null; } };
+  list.addEventListener("touchstart", e => {
+    moved = false; const r = e.target.closest(".swr");
+    if (!r || e.touches.length > 1 || e.target.closest(".swa")) { st = null; return; }
+    if (open && open !== r) closeOpen();
+    st = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, base: r === open ? -W : 0, mode: null };
+  }, { passive: true });
+  list.addEventListener("touchmove", e => {
+    if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (!st.mode) { if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return; st.mode = Math.abs(dx) > Math.abs(dy) && (dx < 0 || st.base) ? "swipe" : "no"; }
+    if (st.mode !== "swipe") return;
+    e.preventDefault(); moved = true; set(st.r, Math.max(-W - 30, Math.min(0, st.base + dx)), false);
+  }, { passive: false });
+  const end = () => {
+    if (!st) return;
+    if (st.mode === "swipe") { const x = new DOMMatrix(getComputedStyle(st.r.querySelector(".swi")).transform).m41; if (x < -W / 2) { set(st.r, -W, true); open = st.r; } else { set(st.r, 0, true); if (open === st.r) open = null; } }
+    st = null;
+  };
+  list.addEventListener("touchend", end); list.addEventListener("touchcancel", end);
+  list.addEventListener("click", e => {
+    const a = e.target.closest(".swa button");
+    if (a) {
+      e.stopPropagation(); const id = a.closest(".swr").dataset.id; closeOpen();
+      if (a.dataset.a === "note") return openMSheet(id);
+      const note = MINE[id]; delete MINE[id]; mineSave(); mineChanged(id);
+      return toast("Removed from My Meds", () => { MINE[id] = note; mineSave(); mineChanged(id); });
+    }
+    if (moved || open) { e.stopPropagation(); e.preventDefault(); closeOpen(); moved = false; return; }
+    const c = e.target.closest(".mchk"); if (c) { e.stopPropagation(); checkGroup(MGRPS[+c.dataset.g] || []); }
+  }, true);
+})();
+// ---------- Press and hold a medicine (search results or lists) for a quick menu ----------
+(() => {
+  const menu = document.createElement("div"), bg = document.createElement("div");
+  menu.id = "lpm"; bg.id = "lpmBg"; menu.hidden = bg.hidden = true; menu.setAttribute("role", "menu");
+  document.body.append(bg, menu);
+  const SEL = ".sdd button[data-id], .item[data-id]";
+  let t = null, sx = 0, sy = 0, fired = 0;
+  const hide = () => { menu.hidden = bg.hidden = true; };
+  const show = (el, x, y) => {
+    const id = el.dataset.id, m = med(id); if (!m || el.closest("#mdd")) return;
+    const inIx = IXL.includes(id);
+    menu.innerHTML = `<div class="lpt">${esc(m.title)}</div><button type="button" data-a="mine">${id in MINE ? "Edit note in My Meds" : "Add to My Meds"}</button><button type="button" data-a="ix"${inIx ? " disabled" : ""}>${inIx ? "✓ Already in Interactions" : "Add to Interactions"}</button>`;
+    menu.dataset.id = id; menu.style.left = menu.style.top = "0px"; menu.hidden = bg.hidden = false;
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(12, Math.min(innerWidth - r.width - 12, x - r.width / 2)) + "px";
+    menu.style.top = (y + 18 + r.height > innerHeight - 24 ? Math.max(12, y - r.height - 18) : y + 18) + "px";
+    navigator.vibrate?.(10);
+  };
+  document.addEventListener("touchstart", e => {
+    clearTimeout(t); t = null; const el = e.target.closest(SEL); if (!el || e.touches.length > 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; t = setTimeout(() => { t = null; fired = Date.now(); show(el, sx, sy); }, 480);
+  }, { passive: true });
+  document.addEventListener("touchmove", e => { if (t && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 8) { clearTimeout(t); t = null; } }, { passive: true });
+  document.addEventListener("touchend", e => { clearTimeout(t); t = null; if (Date.now() - fired < 900 && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener("click", e => { if (Date.now() - fired < 900 && e.target.closest(SEL)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", e => { const el = e.target.closest(SEL); if (!el) return; e.preventDefault(); if (menu.hidden) show(el, e.clientX, e.clientY); });
+  for (const x of [bg, menu]) x.addEventListener("pointerdown", e => e.stopPropagation());   // keep the search list open behind
+  bg.addEventListener("click", hide);
+  menu.addEventListener("click", e => {
+    const b = e.target.closest("button[data-a]"); if (!b) return; const id = menu.dataset.id; hide();
+    if (b.dataset.a === "mine") return openMSheet(id);
+    if (!IXL.includes(id)) { IXL.push(id); ixSave(); if (CUR === "ixView") renderIx(); }
+    toast("Added to Interactions", () => { IXL = IXL.filter(k => k !== id); ixSave(); if (CUR === "ixView") renderIx(); });
+  });
+  addEventListener("scroll", hide, true);
+})();
 $("mineSeg").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; MSORT = b.dataset.s; try { localStorage.setItem("medifind-minesort", MSORT); } catch (x) {} renderMine(); });
 $("bgroups").addEventListener("click", e => {
   const r = e.target.closest(".mrow"); if (r) return go({ v: "card", id: r.dataset.id, name: "" });
@@ -1417,8 +1536,8 @@ $("ixQ").addEventListener("input", () => {
   if (q.length < 2) { $("ixSug").hidden = true; return; }
   const fm = findMeds(q, fmLimit(q)), meds = fm.list;
   const sup = IX.supp.map((s, i) => [s, i]).filter(([s]) => s[0].toLowerCase().includes(q)).slice(0, 3);
-  const html = [...sup.map(([s, i]) => `<button type="button" data-k="s:${i}"><b>${esc(s[0])}</b> <small>· Supplement</small></button>`),
-    ...meds.map(([, m, why]) => `<button type="button" data-k="${esc(m.id)}"><b>${esc(m.title)}</b> <small>· ${esc(m.kind === "b" ? fmtGen(m.generic) : "Generic")}${schedOf(m) ? " · C" + schedOf(m) : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`)].join("");
+  const html = [...sup.map(([s, i]) => `<button type="button" data-k="s:${i}"><b>${hl(s[0], q)}</b> <small>· Supplement</small></button>`),
+    ...meds.map(([, m, why]) => `<button type="button" data-k="${esc(m.id)}"><b>${hl(m.title, q)}</b> <small>· ${hl(m.kind === "b" ? fmtGen(m.generic) : "Generic", q)}${schedOf(m) ? " · C" + schedOf(m) : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`)].join("");
   $("ixSug").innerHTML = html ? (fm.ev && meds.length ? `<div class="ddnote">Showing results for: <b>${esc(fm.ev.label)}</b></div>` : "") + html : `<button type="button" disabled><small>No matches</small></button>`; $("ixSug").hidden = false;
 });
 attachDYM($("ixQ"), () => medVocab().concat(supVocab()));
@@ -1524,10 +1643,22 @@ $("reset").onclick = () => {
 };
 let tt;
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));   // iPhone: no pinch zoom
+(() => {   // swipe a message bubble down to dismiss it (an Undo bubble swiped away just keeps the change)
+  const t = $("toast"); let y0 = null, moved = false;
+  t.addEventListener("pointerdown", e => { y0 = e.clientY; moved = false; });
+  t.addEventListener("pointermove", e => { if (y0 === null) return; const dy = Math.max(0, e.clientY - y0); if (dy > 4 && !moved) { moved = true; try { t.setPointerCapture(e.pointerId); } catch (x) {} } if (!moved) return;
+    t.style.animation = "none"; t.style.transition = "none"; t.style.transform = `translate(-50%, ${dy}px)`; t.style.opacity = Math.max(.2, 1 - dy / 120); });
+  const end = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null;
+    if (moved && dy > 40) { clearTimeout(tt); t.style.transition = "transform .18s, opacity .18s"; t.style.transform = "translate(-50%, 140%)"; t.style.opacity = 0;
+      setTimeout(() => { t.hidden = true; t.style.cssText = ""; }, 180); }
+    else { t.style.transition = "transform .18s, opacity .18s"; t.style.transform = ""; t.style.opacity = ""; setTimeout(() => { t.style.transition = ""; }, 200); } };
+  t.addEventListener("pointerup", end); t.addEventListener("pointercancel", end);
+  t.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // a swipe isn't a tap on Undo
+})();
 function toast(msg, undo, label = "Undo", ms = 5000) {   // short message; with undo it gets an Undo button and stays 5 seconds
   const t = $("toast"); t.classList.toggle("wide", !!undo);
   t.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<button type="button">${esc(label)}</button>` : "");
-  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, undo ? ms : 1800);
+  t.style.cssText = ""; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, undo ? ms : 1800);
   if (undo) t.querySelector("button").onclick = () => { t.hidden = true; clearTimeout(tt); undo(); };
 }
 
@@ -1665,14 +1796,25 @@ addEventListener("resize", () => arrange());
 arrange();
 
 // ---------- Settings: light / dark ----------
-function setMode(m) {
-  if (m === "dark") document.documentElement.dataset.mode = "dark"; else delete document.documentElement.dataset.mode;
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+let MODE = "light"; try { MODE = localStorage.getItem("medifind-mode") || "light"; } catch (e) {}
+function setMode(m) {   // light, dark, or auto (follows the phone)
+  MODE = m; const d = m === "dark" || (m === "auto" && darkMQ.matches);
+  if (d) document.documentElement.dataset.mode = "dark"; else delete document.documentElement.dataset.mode;
   try { localStorage.setItem("medifind-mode", m); } catch (e) {}
   document.querySelectorAll("#modeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
-  document.querySelector('meta[name="theme-color"]').content = m === "dark" ? "#0c2547" : "#e9f0f7";
+  document.querySelector('meta[name="theme-color"]').content = d ? "#0c2547" : "#e9f0f7";
   dispatchEvent(new Event("modechange"));
 }
-setMode(document.documentElement.dataset.mode === "dark" ? "dark" : "light");
+setMode(MODE);
+darkMQ.addEventListener?.("change", () => { if (MODE === "auto") setMode("auto"); });
+function setTS(v) {   // text size
+  document.documentElement.style.setProperty("--ts", v);
+  try { localStorage.setItem("medifind-ts", v); } catch (e) {}
+  document.querySelectorAll("#tsSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.ts === +v));
+}
+setTS(+getComputedStyle(document.documentElement).getPropertyValue("--ts") || 1);
+document.querySelectorAll("#tsSeg button").forEach(b => b.onclick = () => setTS(+b.dataset.ts));
 $("setBtn").onclick = () => {
   const b = $("setBtn"); b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin");
   go({ v: "set" });   // Settings is its own page: edge-swipe back closes it, edge-swipe forward reopens it
@@ -1687,7 +1829,7 @@ $("sideTog").onclick = () => { document.body.classList.toggle("sidecol"); try { 
 $("side").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (!b || b.id === "sideTog") return;
   const t = b.dataset.t;
-  if (t === "rx" || t === "otc") { if (formDirty()) return toast("Tap Save or Cancel first"); if (!(CUR === "brView" && BR === t)) go({ v: "br", s: t }); return; }
+  if (t === "rx" || t === "otc") { if (formDirty()) return toast("Tap Save or Cancel first"); if (!(CUR === "brView" && BR === t)) go({ v: "br", s: t }); else $("brPane").scrollTo({ top: 0, behavior: "smooth" }); return; }
   const tb = document.querySelector(`#tabbar [data-t="${t}"]`); tb && tb.click();
   if (t === "set") { b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin"); }
 });
@@ -1754,6 +1896,8 @@ $("tabbar").addEventListener("click", e => {
     return jump(j - navIdx);
   }
   if (t === "set") { b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin"); }
+  const here = { mine: ["mineView", "minePane"], ix: ["ixView", "ixPane"], set: ["setView", "setPane"] }[t];
+  if (here && CUR === here[0]) return $(here[1]).scrollTo({ top: 0, behavior: "smooth" });   // tap again: back to the top
   if (formDirty()) return toast("Tap Save or Cancel first");
   if (t === "mine" && CUR !== "mineView") go({ v: "mine" });
   if (t === "add") openMSheet();
