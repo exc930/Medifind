@@ -136,6 +136,11 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
 .rule b{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-txt);padding-top:3px}
 .stbox{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--chipbg);border-left:4px solid var(--teal)}
 .stbox h4{margin:0 0 8px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-txt)}
+.lawsum{font-size:.95rem;line-height:1.45;color:var(--text)}
+.lawmore{margin-top:14px}
+.lawtog{display:flex;align-items:center;justify-content:center;margin:0 auto -10px;width:40px;height:18px;border:0;background:none;color:var(--teal-txt);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.lawtog svg{width:15px;height:15px;transition:transform .25s}
+.lawtog[aria-expanded="true"] svg{transform:rotate(180deg)}
 .lawsrc{margin-top:10px;font-size:.75rem;color:var(--fine)}
 /* search options and grouped results */
 .sfilt{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px}
@@ -370,6 +375,10 @@ input[type=range]{touch-action:pan-y}
 .sect-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
 .sect-body{display:flex;flex-direction:column;gap:8px;padding:0 10px 12px}
 .sect-body .grp{box-shadow:none;border:1px solid var(--fline);background:var(--field)}
+.twin{display:block;width:max-content;max-width:100%;margin:3px 0 2px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:700;color:var(--teal-txt);border:1px solid var(--teal);background:var(--chipbg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.sdd .twin{display:inline-block;vertical-align:1px;margin:0 0 0 6px}.dhead .twin{margin:4px 0}
+.twins{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px;font-size:.78rem;color:var(--sub)}
+.twins button{border:1px solid var(--teal);background:var(--chipbg);color:var(--teal-txt);font:inherit;font-weight:700;font-size:.74rem;padding:4px 10px;border-radius:999px;cursor:pointer}
 .otag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:.66rem;font-weight:800;letter-spacing:.04em;vertical-align:1px;color:var(--teal-txt);background:var(--chipbg)}
 .why{display:block;margin-top:2px;font-size:.78rem;color:var(--teal-txt)}
 .orgs{display:grid;gap:10px}.orgs b{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-txt);margin-bottom:6px}
@@ -626,6 +635,7 @@ mark.hl{background:none;color:inherit;font-weight:800;text-decoration:underline;
           <div class="seg" id="tsSeg" role="group" aria-label="Text size"><button type="button" data-ts="0.9" style="font-size:12px">Small</button><button type="button" data-ts="1" style="font-size:14px">Normal</button><button type="button" data-ts="1.12" style="font-size:16px">Large</button><button type="button" data-ts="1.25" style="font-size:18px">X-Large</button></div>
           <b style="margin-top:6px">Information</b>
           <label class="tog" for="opt-preg"><span>Show pregnancy info</span><input type="checkbox" id="opt-preg"><i></i></label>
+          <label class="tog" for="opt-twins"><span>Tag medicines that share a name<small class="fine" style="display:block;font-weight:400">e.g. the four Advil cards: "With pseudoephedrine", "Ibuprofen only"</small></span><input type="checkbox" id="opt-twins"><i></i></label>
           <b style="margin-top:6px">Official FDA info</b>
           <span class="fine" id="offInfo" style="margin-top:-6px"></span>
           <b style="margin-top:6px">Key info on medicine cards</b>
@@ -792,14 +802,28 @@ const schedOf = m => { const st = LAW.states[STATE]; return (st && st.sched[m.ge
 const SCOL = { 1: "var(--top)", 2: "var(--top)", 3: "var(--high)", 4: "var(--mid)", 5: "var(--teal)" };
 const schipHTML = n => n ? `<span class="schip" style="background:${SCOL[n]}" title="DEA Schedule ${n}">C${n}</span>` : "";
 const rulesHTML = r => `<div class="rules">${["Refills", "Transfer", "Expires", "Supply"].map(k => `<div class="rule"><b>${k}</b><span>${esc(r[k])}</span></div>`).join("")}</div>`;
+const SUMM = {   // the short version shown first
+  1: "Highest risk of misuse. Not used as a prescription medicine.",
+  2: "High risk of misuse. No refills: a new prescription is needed each time.",
+  3: "Moderate risk of misuse. Up to 5 refills within 6 months.",
+  4: "Lower risk of misuse. Up to 5 refills within 6 months.",
+  5: "Lowest risk of misuse among controlled medicines. Refills as the prescriber allows." };
+let LAWOPEN = false;
+document.addEventListener("click", e => {
+  const b = e.target.closest(".lawtog"); if (!b) return;
+  LAWOPEN = !LAWOPEN; const more = b.parentElement.querySelector(".lawmore");
+  if (more) more.hidden = !LAWOPEN; b.setAttribute("aria-expanded", LAWOPEN); b.setAttribute("aria-label", LAWOPEN ? "Show less" : "Show the full rules");
+});
 function schedBody(m) {
   const n = schedOf(m), st = LAW.states[STATE], fedN = m.sched || 0;
   const opts = `<option value="">Federal law only</option>` + Object.entries(LAW.states).map(([k, v]) => `<option value="${k}"${k === STATE ? " selected" : ""}>${v.name}</option>`).join("");
-  let html = `<div class="stsel"><label for="stPick">State</label><select id="stPick">${opts}</select></div>`;
-  if (st && n !== fedN) html += `<div class="none" style="margin-bottom:10px">${fedN ? "Federal Schedule " + fedN + "; " : "Not federally controlled; "}${st.name} lists it as Schedule ${n}.</div>`;
+  let html = `<div class="lawsum">${esc(SUMM[n] || "")}</div>`;
+  if (st && n !== fedN) html += `<div class="none" style="margin:8px 0 0">${fedN ? "Federal Schedule " + fedN + "; " : "Not federally controlled; "}${st.name} lists it as Schedule ${n}.</div>`;
+  html += `<div class="lawmore"${LAWOPEN ? "" : " hidden"}><div class="stsel"><label for="stPick">State</label><select id="stPick">${opts}</select></div>`;
   html += LAW.fed[n] ? rulesHTML(LAW.fed[n]) : "";
   if (st && st[n]) html += `<div class="stbox"><h4>${esc(st.name)} adds</h4>${rulesHTML(st[n])}</div>`;
-  return html + `<div class="lawsrc">Federal: ${LAW.fed.cite}.${st ? " " + esc(st.name) + ": " + st.cite + "." : ""} Summary for reference; not legal advice.</div>`;
+  html += `<div class="lawsrc">Federal: ${LAW.fed.cite}.${st ? " " + esc(st.name) + ": " + st.cite + "." : ""} Summary for reference; not legal advice.</div></div>`;
+  return html + `<button type="button" class="lawtog" aria-expanded="${LAWOPEN}" aria-label="${LAWOPEN ? "Show less" : "Show the full rules"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>`;
 }
 document.addEventListener("change", e => {
   if (e.target.id !== "stPick") return;
@@ -823,9 +847,28 @@ const organsOf = m => (ORG.map[m.generic] || [[], []]).map(ix => ix.map(i => ORG
 const SECT = [
   ["rx", "Prescription medications", "Need a prescription from a doctor, NP or PA", m => m.otc !== 1, ""],
   ["otc", "Over-the-counter medications", "Sold without a prescription; some also come in prescription strengths", m => m.otc >= 1, " otc"]];
+// ---------- Cards that share a name (e.g. four "Advil" cards): a small tag says how each one differs ----------
+let TWINS = null, SHOWTWINS = false; try { SHOWTWINS = localStorage.getItem("medifind-twins") === "1"; } catch (e) {}
+const ingParts = m => [...new Set(m.generic.split(";").map(x => ingKey(x.trim())).filter(Boolean))];
+function twinsOf(m) {
+  if (!TWINS) { TWINS = {}; for (const x of ALL) if (x.kind === "b") (TWINS[x.title.toLowerCase()] ||= []).push(x); }
+  const g = SHOWTWINS && m.kind === "b" && TWINS[m.title.toLowerCase()]; return g && g.length > 1 ? g : null;
+}
+function twinTag(m) {   // "With pseudoephedrine", "Ibuprofen only", "Sodium form"
+  const g = twinsOf(m); if (!g) return "";
+  const mine = ingParts(m), common = mine.filter(k => g.every(o => ingParts(o).includes(k)));
+  const extra = mine.filter(k => !common.includes(k));
+  if (extra.length) return "With " + extra.join(" + ");
+  const same = g.filter(o => o !== m && ingParts(o).length === mine.length);
+  const salt = m.generic.toLowerCase().split(/[;\s]+/).filter(w => w && !mine.some(k => k.split(" ").includes(w)) && !/^(and|,)$/.test(w));
+  const base = g.some(o => ingParts(o).length > mine.length) ? capW(mine.join(" + ")) + " only" : "";
+  if (same.length) return base ? base + (salt.length ? " (" + salt.join(" ") + ")" : "") : salt.length ? capW(salt.join(" ")) + " form" : "Standard form";
+  return base;
+}
+const twinHTML = m => { const t = twinTag(m); return t ? `<span class="twin">${esc(t)}</span>` : ""; };
 const otcTag = (m, sect) => m.otc === 2 ? `<span class="otag">Rx &amp; OTC</span>` : m.otc === 1 && sect !== "otc" ? `<span class="otag">OTC</span>` : "";
 function medRow(m, sect) {
-  return `<button class="mrow" type="button" data-id="${esc(m.id)}"><span class="txt"><b>${esc(m.title)}${otcTag(m, sect)}</b><small>${esc(subLine(m))}</small></span>
+  return `<button class="mrow" type="button" data-id="${esc(m.id)}"><span class="txt"><b>${esc(m.title)}${otcTag(m, sect)}</b>${twinHTML(m)}<small>${esc(subLine(m))}</small></span>
     ${schipHTML(schedOf(m))}${chev}</button>`;
 }
 function groupBody(sk, i) {
@@ -936,7 +979,7 @@ function renderList() { renderSearch(HOME); if (CUR === "brView") renderBrowse()
 function itemHTML(m, why, q = "") {
   const alias = q && !why && !m.title.toLowerCase().includes(q) && !m.generic.includes(q) ? [...m.variants, ...(m.kind === "b" ? m.old : [])].find(x => x.toLowerCase().includes(q)) : "";
   return `<button class="card item" type="button" data-id="${esc(m.id)}">${tile}
-    <span class="txt"><b>${esc(m.title)}${otcTag(m)}</b><small>${esc(subLine(m))}${alias ? " · " + esc(alias) : ""}</small>${why ? `<span class="why">${esc(why)}</span>` : ""}<span class="go">VIEW ›</span></span>
+    <span class="txt"><b>${esc(m.title)}${otcTag(m)}</b>${twinHTML(m)}<small>${esc(subLine(m))}${alias ? " · " + esc(alias) : ""}</small>${why ? `<span class="why">${esc(why)}</span>` : ""}<span class="go">VIEW ›</span></span>
     ${schipHTML(schedOf(m))}</button>`;
 }
 function renderSearch(ctx) {
@@ -976,7 +1019,7 @@ function renderSearch(ctx) {
   const total = RGROUPS.reduce((n, [k]) => n + by[k].length, 0), PER = 40;
   const ORDER = ev ? [...RGROUPS].sort((x, y) => (y[0] === "uses") - (x[0] === "uses")) : RGROUPS;   // everyday words: "used for" matches first
   const rows = ORDER.flatMap(([k]) => by[k].sort((a, b) => (F.sort === "az" ? 0 : b[0] - a[0]) || a[1].title.localeCompare(b[1].title))), MAX = 400;   // show every result for normal searches (e.g. all 141 birth control medicines)
-  const row = ([, m, why]) => `<button type="button" data-id="${esc(m.id)}"><b>${hl(m.title, q)}</b> <small>· ${hl(m.kind === "b" ? fmtGen(m.generic) : "Generic", q)}${schedOf(m) ? " · C" + schedOf(m) : ""}${m.otc === 1 ? " · OTC" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`;
+  const row = ([, m, why]) => `<button type="button" data-id="${esc(m.id)}"><b>${hl(m.title, q)}</b>${twinHTML(m)} <small>· ${hl(m.kind === "b" ? fmtGen(m.generic) : "Generic", q)}${schedOf(m) ? " · C" + schedOf(m) : ""}${m.otc === 1 ? " · OTC" : ""}</small>${why ? `<span class="r">${esc(why)}</span>` : ""}</button>`;
   dd.innerHTML = (ev && rows.length ? `<div class="ddnote">Showing results for: <b>${esc(ev.label)}</b></div>` : "") + (rows.length ? rows.slice(0, MAX).map(row).join("") + (rows.length > MAX ? `<button type="button" class="more" disabled>${rows.length - MAX} more · keep typing to narrow it down</button>` : "")
     : `<button type="button" class="more" disabled>No matches${narrowed ? " with these filters" : ""}</button>`);
   if (document.activeElement === $(ctx.q) || !dd.hidden) { dd.hidden = false; dd.scrollTop = 0; }
@@ -1359,9 +1402,10 @@ function openCard(id, name, prep) {
   const cnt = arr => arr.length ? arr.length : "Empty";
   const off = officialHTML(m);
   $("card").innerHTML = `<div class="card detail">
-    <div class="dhead">${tile}<div><h2>${esc(m.title)}</h2><div class="gen">${m.kind === "b" ? esc(fmtGen(m.generic)) : "Generic"}</div>
+    <div class="dhead">${tile}<div><h2>${esc(m.title)}</h2>${twinHTML(m)}<div class="gen">${m.kind === "b" ? esc(fmtGen(m.generic)) : "Generic"}</div>
       ${m.variants.length ? `<div class="aka">Also sold as: ${esc(m.variants.join(", "))}</div>` : ""}
       ${m.old.length ? `<div class="aka">${m.kind === "b" ? "Formerly" : "Brand"}: ${esc(m.old.join(", "))}</div>` : ""}</div></div>
+    ${twinsOf(m) ? `<div class="twins"><span>Other ${esc(m.title)} cards:</span>${twinsOf(m).filter(o => o.id !== m.id).map(o => `<button type="button" data-twin="${esc(o.id)}">${esc(twinTag(o))}</button>`).join("")}</div>` : ""}
     <div class="usedfor"><h3>Used for</h3>${list(m.uses)}</div>
     ${off.warn}
     <div class="btnrow"><button class="btn2 ixgo" type="button">Check interactions</button><button class="btn2 minego${m.id in MINE ? " in" : ""}" type="button">${m.id in MINE ? "✓ My Meds" : "+ My Meds"}</button></div>
@@ -1579,6 +1623,7 @@ $("ixClear").onclick = () => { if (!IXL.length) return; const was = IXL.slice(),
 $("ixBack").onclick = () => slide(-1);
 $("ixOpen").onclick = () => { ixShown = IXL.length > 1; go({ v: "ix" }); };
 ixEntry();
+$("card").addEventListener("click", e => { const tw = e.target.closest("[data-twin]"); if (tw) go({ v: "card", id: tw.dataset.twin, name: "" }); });
 $("card").addEventListener("click", e => { if (e.target.closest(".minego") && current) return openMSheet(current); });
 $("card").addEventListener("click", e => { if (e.target.closest(".ixgo") && current) { if (!IXL.includes(current)) { IXL.push(current); ixSave(); } ixShown = IXL.length > 1; go({ v: "ix" }); } });
 
@@ -1846,7 +1891,7 @@ function renderDash() {
   const mine = ALL.filter(m => m.id in MINE).sort((a, b) => a.title.localeCompare(b.title));
   const rec = (RECENT || loadRecent()).map(med).filter(Boolean);
   const ixn = IXL.map(k => ixItem(k)).filter(Boolean).map(x => x.name);
-  const drow = m => `<button type="button" class="drow" data-id="${esc(m.id)}">${tile}<span class="txt"><b>${esc(m.title)}${otcTag(m)}</b><small>${esc(MINE[m.id] || (m.kind === "b" ? fmtGen(m.generic) : "Generic"))}</small></span>${schipHTML(schedOf(m))}${chev}</button>`;
+  const drow = m => `<button type="button" class="drow" data-id="${esc(m.id)}">${tile}<span class="txt"><b>${esc(m.title)}${otcTag(m)}</b>${twinHTML(m)}<small>${esc(MINE[m.id] || (m.kind === "b" ? fmtGen(m.generic) : "Generic"))}</small></span>${schipHTML(schedOf(m))}${chev}</button>`;
   $("dash").innerHTML = `<h2>${hi}</h2><div class="sub">Find a medicine, check your list, or look up interactions.</div>
     <div class="dstats"><button type="button" class="dstat" data-go="search"><small>ALL MEDICINES</small><b>${ALL.length.toLocaleString()}</b></button><button type="button" class="dstat" data-go="rx"><small>PRESCRIPTION</small><b>${rx.toLocaleString()}</b></button><button type="button" class="dstat" data-go="otc"><small>OVER-THE-COUNTER</small><b>${otc.toLocaleString()}</b></button></div>
     <div class="dgrid2"><div class="dbox"><div class="dh">My Meds${mine.length ? ` · ${mine.length}<button type="button" data-go="mine">See all ›</button>` : ""}</div>
@@ -1946,7 +1991,7 @@ function centerHome() {   // phone, body art off: logo + search card sit in the 
 }
 addEventListener("fxchange", () => requestAnimationFrame(centerHome)); addEventListener("resize", centerHome); addEventListener("layoutchange", centerHome);
 requestAnimationFrame(centerHome);
-$("opt-preg").checked = SHOWPREG;
+$("opt-preg").checked = SHOWPREG; $("opt-twins").checked = SHOWTWINS;
 renderKeyChks();
 $("keyChks").addEventListener("change", e => {
   const k = e.target.dataset.k; if (!k) return;
@@ -1954,6 +1999,7 @@ $("keyChks").addEventListener("change", e => {
   try { localStorage.setItem("medifind-key", JSON.stringify([...KEYON])); } catch (x) {}
   if (current) openCard(current, undefined, true);
 });
+$("opt-twins").onchange = e => { SHOWTWINS = e.target.checked; try { localStorage.setItem("medifind-twins", SHOWTWINS ? "1" : "0"); } catch (x) {} if (current) openCard(current, undefined, true); renderList(); if (CUR === "mineView") renderMine(); };
 $("opt-preg").onchange = e => { SHOWPREG = e.target.checked; try { localStorage.setItem("medifind-preg", SHOWPREG ? "1" : "0"); } catch (x) {} if (current) openCard(current, undefined, true); };
 
 // ---------- Backup ----------
