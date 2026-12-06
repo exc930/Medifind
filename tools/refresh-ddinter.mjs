@@ -8,7 +8,7 @@
 import fs from "node:fs";
 
 const BASES = ["https://ddinter2.scbdd.com/static/media/download/", "http://ddinter.scbdd.com/static/media/download/"];
-const CODES = (process.env.DDINTER_CODES || "A,B,D,H,L,P,R,V").split(",");
+const CODES = (process.env.DDINTER_CODES || "A,B,C,D,G,H,J,L,M,N,P,R,S,V").split(",");
 const LOCAL = process.env.DDINTER_DIR || "";     // for testing: read CSVs from a folder instead of downloading
 
 // Salt and form words, so "sertraline hydrochloride" and "Sertraline" match.
