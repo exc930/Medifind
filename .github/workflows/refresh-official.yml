@@ -1,0 +1,33 @@
+name: Refresh official FDA info
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the DDInter interaction list
+        run: node tools/refresh-ddinter.mjs
+        continue-on-error: true
+      - name: Ask the FDA for the latest labels
+        run: node tools/refresh-official.mjs
+        env:
+          OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "MediFind updater"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add official.json
+          [ -f ddinter.json ] && git add ddinter.json
+          git diff --cached --quiet || (git commit -m "Refresh official FDA info and DDInter interactions" && git push)
